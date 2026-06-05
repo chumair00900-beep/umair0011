@@ -1,0 +1,240 @@
+
+<h2 class="sr-only">Space Explorer AI Agent — an interactive AI-powered space exploration assistant</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#app{padding:1rem 0;display:flex;flex-direction:column;gap:16px;min-height:520px}
+#header{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:0.5px solid var(--color-border-tertiary)}
+#status-dot{width:8px;height:8px;border-radius:50%;background:#1D9E75;flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#mission-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.mcard{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);transition:border-color .15s}
+.mcard:hover{border-color:var(--color-border-primary)}
+.mcard.active{border:1.5px solid #378ADD;background:var(--color-background-info)}
+.mcard .label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.mcard .val{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+#chat-area{flex:1;display:flex;flex-direction:column;gap:10px}
+#messages{flex:1;display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;padding-right:4px}
+#messages::-webkit-scrollbar{width:3px}
+#messages::-webkit-scrollbar-thumb{background:var(--color-border-secondary);border-radius:2px}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.bubble{max-width:85%;padding:10px 14px;border-radius:var(--border-radius-lg);font-size:14px;line-height:1.6;color:var(--color-text-primary)}
+.msg.ai .bubble{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:4px var(--border-radius-lg) var(--border-radius-lg) var(--border-radius-lg)}
+.msg.user .bubble{background:var(--color-background-info);color:var(--color-text-info);border-radius:var(--border-radius-lg) 4px var(--border-radius-lg) var(--border-radius-lg)}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;border:0.5px solid var(--color-border-tertiary)}
+.ai-avatar{background:var(--color-background-secondary)}
+.user-avatar{background:var(--color-background-info);font-size:11px;font-weight:500;color:var(--color-text-info)}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--color-text-secondary);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+#suggestions{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:5px 12px;border-radius:20px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--color-border-primary);color:var(--color-text-primary)}
+#input-row{display:flex;gap:8px;align-items:center}
+#user-input{flex:1;padding:9px 14px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary)}
+#user-input:focus{outline:none;border-color:var(--color-border-primary)}
+#send-btn{padding:9px 16px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px;transition:all .15s}
+#send-btn:hover{background:var(--color-background-secondary)}
+#send-btn:disabled{opacity:.4;cursor:not-allowed}
+.tool-tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;background:var(--color-background-success);color:var(--color-text-success);margin-bottom:6px;font-weight:500}
+</style>
+<div id="app">
+  <div id="header">
+    <div id="status-dot"></div>
+    <div>
+      <p style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Space Explorer Agent</p>
+      <p style="font-size:12px;color:var(--color-text-secondary)">Powered by Claude · Live web search enabled</p>
+    </div>
+    <div style="margin-left:auto;font-size:12px;color:var(--color-text-secondary);display:flex;align-items:center;gap:6px">
+      <i class="ti ti-satellite" style="font-size:16px" aria-hidden="true"></i> Online
+    </div>
+  </div>
+
+  <div id="mission-bar">
+    <div class="mcard active" onclick="setTopic(this,'planets')">
+      <div class="label"><i class="ti ti-planet" aria-hidden="true"></i> Planets</div>
+      <div class="val">Solar System</div>
+    </div>
+    <div class="mcard" onclick="setTopic(this,'missions')">
+      <div class="label"><i class="ti ti-rocket" aria-hidden="true"></i> Missions</div>
+      <div class="val">Active & Past</div>
+    </div>
+    <div class="mcard" onclick="setTopic(this,'events')">
+      <div class="label"><i class="ti ti-stars" aria-hidden="true"></i> Events</div>
+      <div class="val">Cosmic Events</div>
+    </div>
+    <div class="mcard" onclick="setTopic(this,'exoplanets')">
+      <div class="label"><i class="ti ti-universe" aria-hidden="true"></i> Exoplanets</div>
+      <div class="val">Beyond Sol</div>
+    </div>
+  </div>
+
+  <div id="chat-area">
+    <div id="messages">
+      <div class="msg ai">
+        <div class="avatar ai-avatar"><i class="ti ti-planet" style="font-size:16px" aria-hidden="true"></i></div>
+        <div>
+          <div class="bubble">
+            Mission control online. I'm your Space Explorer Agent — I can search the web for the latest news on planets, space missions, cosmic events, and exoplanets. What do you want to explore today?
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="suggestions">
+      <button class="chip" onclick="sendChip(this)">Latest Mars missions</button>
+      <button class="chip" onclick="sendChip(this)">Upcoming SpaceX launches</button>
+      <button class="chip" onclick="sendChip(this)">James Webb discoveries</button>
+      <button class="chip" onclick="sendChip(this)">Next solar eclipse</button>
+    </div>
+
+    <div id="input-row">
+      <input id="user-input" type="text" placeholder="Ask anything about space..." autocomplete="off" />
+      <button id="send-btn" onclick="sendMessage()">
+        <i class="ti ti-send" style="font-size:15px" aria-hidden="true"></i> Send
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYSTEM = `You are Space Explorer Agent, an expert AI assistant specialized in astronomy, space exploration, and astrophysics. You have access to web search and use it to provide current, accurate information about:
+- Planets, moons, and objects in our solar system
+- Space missions (NASA, ESA, SpaceX, ISRO, etc.)
+- Recent space news and discoveries
+- Cosmic events (eclipses, meteor showers, launches)
+- Exoplanets and deep-space exploration
+- The James Webb Space Telescope findings
+- Black holes, nebulae, and cosmology
+
+Always be enthusiastic, informative, and accurate. Use web search for latest news and facts. Keep responses concise but rich in detail. Format responses clearly. When you find recent information, mention the source briefly.`;
+
+let currentTopic = 'planets';
+let history = [];
+let busy = false;
+
+function setTopic(el, topic){
+  document.querySelectorAll('.mcard').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentTopic = topic;
+  const chips = {
+    planets:['Planet sizes compared','Jupiter\'s moons','Saturn\'s rings explained','Mars atmosphere'],
+    missions:['Artemis program status','Voyager probes today','Perseverance rover update','ISS current crew'],
+    events:['Upcoming meteor showers','Next lunar eclipse','Solar flare alerts','Asteroid close approaches'],
+    exoplanets:['Most Earth-like exoplanets','TRAPPIST-1 system','Kepler discoveries','Habitable zone planets']
+  };
+  const s = document.getElementById('suggestions');
+  s.innerHTML = (chips[topic]||[]).map(c=>`<button class="chip" onclick="sendChip(this)">${c}</button>`).join('');
+}
+
+function sendChip(el){
+  document.getElementById('user-input').value = el.textContent;
+  sendMessage();
+}
+
+function addMsg(role, html, toolUsed){
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = role === 'ai'
+    ? `<div class="avatar ai-avatar"><i class="ti ti-planet" style="font-size:16px" aria-hidden="true"></i></div>`
+    : `<div class="avatar user-avatar">YOU</div>`;
+  const extra = (role==='ai' && toolUsed) ? `<div class="tool-tag"><i class="ti ti-world-search" aria-hidden="true"></i> web search used</div>` : '';
+  div.innerHTML = role==='ai' ? `${avatar}<div>${extra}<div class="bubble">${html}</div></div>` : `${avatar}<div><div class="bubble">${html}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addTyping(){
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="avatar ai-avatar"><i class="ti ti-planet" style="font-size:16px" aria-hidden="true"></i></div><div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function sendMessage(){
+  if(busy) return;
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  busy = true;
+  document.getElementById('send-btn').disabled = true;
+  addMsg('user', text.replace(/</g,'&lt;'));
+  history.push({role:'user', content: `[Topic: ${currentTopic}] ${text}`});
+  addTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: SYSTEM,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages: history
+      })
+    });
+    const data = await res.json();
+    document.getElementById('typing-indicator')?.remove();
+
+    let replyText = '';
+    let usedSearch = false;
+
+    if(data.content){
+      for(const block of data.content){
+        if(block.type==='text') replyText += block.text;
+        if(block.type==='tool_use' && block.name==='web_search') usedSearch = true;
+      }
+    }
+
+    if(data.stop_reason === 'tool_use' || (!replyText && usedSearch)){
+      const assistantMsg = {role:'assistant', content: data.content};
+      history.push(assistantMsg);
+      const toolResults = (data.content||[]).filter(b=>b.type==='tool_use').map(b=>({
+        type:'tool_result', tool_use_id: b.id, content:'Search executed.'
+      }));
+      history.push({role:'user', content: toolResults});
+
+      const res2 = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:1000,
+          system: SYSTEM,
+          tools:[{type:'web_search_20250305',name:'web_search'}],
+          messages: history
+        })
+      });
+      const data2 = await res2.json();
+      replyText = '';
+      if(data2.content) for(const b of data2.content) if(b.type==='text') replyText += b.text;
+    }
+
+    if(!replyText) replyText = 'Signal lost. Try again.';
+    const formatted = replyText.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+    addMsg('ai', formatted, usedSearch);
+    history.push({role:'assistant', content: replyText});
+    if(history.length > 14) history = history.slice(-14);
+
+  } catch(e){
+    document.getElementById('typing-indicator')?.remove();
+    addMsg('ai','Connection error. Please try again.');
+  }
+  busy = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('user-input').focus();
+}
+
+document.getElementById('user-input').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+</script>
